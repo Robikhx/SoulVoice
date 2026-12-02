@@ -1,0 +1,101 @@
+
+name: Build and Release SoulVoice
+
+on:
+  push:
+    tags:
+      - "v*"
+
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Application version (for example 1.0.0)"
+        required: true
+        default: "1.0.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Install WiX Toolset 3.14
+        shell: pwsh
+        run: |
+          choco install wixtoolset -y --no-progress
+
+          $wix = "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin"
+
+          if (!(Test-Path "$wix\candle.exe")) {
+            throw "WiX candle.exe was not found"
+          }
+
+          if (!(Test-Path "$wix\light.exe")) {
+            throw "WiX light.exe was not found"
+          }
+
+          "$wix" >> $env:GITHUB_PATH
+
+      - name: Extract release version
+        id: version
+        shell: pwsh
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            $version = $env:VERSION_INPUT
+          }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid application version: $version. Expected format: 1.0.0"
+          }
+
+          "value=$version" >> $env:GITHUB_OUTPUT
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Build installer
+        shell: pwsh
+        working-directory: Java_App
+        run: |
+          .\rebuild.ps1
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "SoulVoice build failed"
+          }
+
+      - name: Verify installer
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $installer = "Java_App/installers/SoulVoice-$env:APP_VERSION.exe"
+
+          if (!(Test-Path $installer)) {
+            throw "Installer not found: $installer"
+          }
+
+          Write-Host "Installer successfully created:"
+          Get-Item $installer | Format-List Name, Length, FullName
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.value }}
+          name: SoulVoice v${{ steps.version.outputs.value }}
+          generate_release_notes: true
+          files: Java_App/installers/SoulVoice-${{ steps.version.outputs.value }}.exe

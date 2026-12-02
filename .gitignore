@@ -1,0 +1,9 @@
+# Maven build output
+Java_App/target/
+
+# Generated Windows application and installer
+Java_App/SerialMonitor/
+Java_App/installers/
+
+# Maven Shade Plugin generated file
+Java_App/dependency-reduced-pom.xml
