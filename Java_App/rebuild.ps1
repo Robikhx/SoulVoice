@@ -52,8 +52,18 @@ Write-Host ""
 
 # Step 6: Package with jpackage
 Write-Host "[6/6] Creating application package with jpackage..." -ForegroundColor Yellow
-jpackage --input target/libs --name SerialMonitor --main-jar transmitterapp-1.0-SNAPSHOT.jar --main-class com.transmitter.Launcher --type app-image
-
+jpackage `
+    --input target/libs `
+    --name SoulVoice `
+    --app-version 1.0.0 `
+    --main-jar transmitterapp-1.0-SNAPSHOT.jar `
+    --main-class com.transmitter.Launcher `
+    --type exe `
+    --dest installers `
+    --win-menu `
+    --win-shortcut `
+    --win-dir-chooser `
+    --vendor "SoulVoice"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  jpackage failed!" -ForegroundColor Red
     exit 1
@@ -66,8 +76,5 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  Build Complete!" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "Executable location: SerialMonitor\SerialMonitor.exe" -ForegroundColor Yellow
-Write-Host ""
-Write-Host "You can now run the application by executing:" -ForegroundColor Cyan
-Write-Host "  .\SerialMonitor\SerialMonitor.exe" -ForegroundColor White
+Write-Host "Installer location: installers\SoulVoice-1.0.0.exe" -ForegroundColor Yellow
 Write-Host ""
