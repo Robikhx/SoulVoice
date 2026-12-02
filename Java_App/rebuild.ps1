@@ -50,12 +50,18 @@ Copy-Item "target/transmitterapp-1.0-SNAPSHOT.jar" "target/libs/" -Force
 Write-Host "  Main JAR copied to target/libs" -ForegroundColor Green
 Write-Host ""
 
+$AppVersion = if ($env:APP_VERSION) {
+    $env:APP_VERSION
+} else {
+    "1.0.0"
+}
+
 # Step 6: Package with jpackage
 Write-Host "[6/6] Creating application package with jpackage..." -ForegroundColor Yellow
 jpackage `
     --input target/libs `
     --name SoulVoice `
-    --app-version 1.0.0 `
+    --app-version $AppVersion `
     --main-jar transmitterapp-1.0-SNAPSHOT.jar `
     --main-class com.transmitter.Launcher `
     --type exe `
@@ -64,6 +70,7 @@ jpackage `
     --win-shortcut `
     --win-dir-chooser `
     --vendor "SoulVoice"
+    
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  jpackage failed!" -ForegroundColor Red
     exit 1

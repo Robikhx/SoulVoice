@@ -1,0 +1,62 @@
+
+name: Build and Release SoulVoice
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Install WiX Toolset 3.14.1
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version=3.14.1 -y --no-progress
+          $wix = "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin"
+          if (!(Test-Path "$wix\candle.exe")) {
+            throw "WiX candle.exe was not found"
+          }
+          if (!(Test-Path "$wix\light.exe")) {
+            throw "WiX light.exe was not found"
+          }
+          "$wix" >> $env:GITHUB_PATH
+
+      - name: Extract release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          "value=$version" >> $env:GITHUB_OUTPUT
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Build installer
+        shell: pwsh
+        working-directory: Java_App
+        run: |
+          .\rebuild.ps1
+          if ($LASTEXITCODE -ne 0) {
+            throw "SoulVoice build failed"
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SoulVoice v${{ steps.version.outputs.value }}
+          generate_release_notes: true
+          files: Java_App/installers/SoulVoice-${{ steps.version.outputs.value }}.exe
